@@ -51,6 +51,8 @@ Songs and tabs change when you let go. Two fingers still scroll, like always.
 
 Rather use the bottom edge? Switch it in the menu bar. Thumbs rest there, so the bar waits for a slide or a short rest before it opens.
 
+If you have more than one supported trackpad connected, use the Trackpads checkboxes in the menu bar to enable any combination. Each gesture uses its own haptic motor. Touching two pads at once cancels the gesture and gives the cursor back; macOS mouse events don't reliably identify their physical source. Disabled pads contribute only a transient touch-presence bit for this conflict check. Restart Trackbar after connecting new hardware.
+
 ## what's on it
 
 In most apps you get brightness, volume, mute, play and Mission Control. Some apps get their own bar.
@@ -112,6 +114,7 @@ Then add `.notes` to `AppBar.all`. Icons are SF Symbols, numbers are key codes.
 
 ```sh
 .build/release/Trackbar --check                  # fake fingers through the real logic
+.build/release/Trackbar --devices                # list supported trackpads without capture
 .build/release/Trackbar --demo                   # fake finger on the real bar, prints the frame rate
 .build/release/Trackbar --demo hammer            # switches apps as fast as it can, to shake out crashes
 .build/release/Trackbar --shot out.png spotify   # any bar or screen, + dark. names are in Shot.swift

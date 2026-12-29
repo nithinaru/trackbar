@@ -49,7 +49,7 @@ import Observation
             if nx != x { x = nx }
             run(hand.move(nx, t, zones))
         case .up: run(hand.up(t, cancelled: false, zones))
-        case .cancel: run(hand.up(t, cancelled: true, zones))
+        case .cancel: letGo()
         }
     }
 
@@ -77,7 +77,7 @@ import Observation
                 linger = 1.1   // you might want to press again
             case .grab(let i): grab(i)
             case .drag(let i, let dx): drag(i, dx)
-            case .drop: drop(cancel: false)
+            case .drop(_, let cancelled): drop(cancel: cancelled)
             case .lift:
                 touching = false
                 hide(after: linger)

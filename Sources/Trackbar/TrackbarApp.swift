@@ -5,6 +5,7 @@ import Carbon.HIToolbox
 enum Main {
     @MainActor static func main() {
         let a = CommandLine.arguments
+        if a.contains("--devices") { exit(Trackpad.reportDevices() ? 0 : 1) }
         if a.contains("--check") { exit(Check.run() ? 0 : 1) }
         if let i = a.firstIndex(of: "--shot"), a.count > i + 1 { Shot.run(a[i + 1], a.count > i + 2 ? a[i + 2] : "finder") }
         if a.contains("--demo") { Demo.run() }
@@ -40,8 +41,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let home = Bundle.main.bundlePath
         if home.hasPrefix("/Volumes/") || home.contains("/AppTranslocation/") { stuck = true; return ask(.move) }
         let pad = Trackpad.shared
-        guard pad.open() else { stuck = true; return ask(.trackpad) }
-        Motor.shared.open(pad.id)
+        guard pad.open(disabled: Settings.shared.disabledPads) else { stuck = true; return ask(.trackpad) }
+        Settings.shared.pads = pad.devices
+        Settings.shared.hapticPads = Motor.shared.open(pad.devices, disabled: Settings.shared.disabledPads)
 
         let p = Panel(BarView(m: model).padding(.bottom, 16), size: CGSize(width: AppBar.size.width + 80, height: 140))
         panel = p
@@ -111,7 +113,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func listen() {
         Settings.shared.ready = true
-        Trackpad.shared.onEvent = { [model] e, t in model.handle(e, t) }
+        Trackpad.shared.onEvent = { [model] e, t, id in
+            if let id { Motor.shared.select(id) }
+            model.handle(e, t)
+        }
         CursorHold.shared.onPress = { [model] in model.press() }
         CursorHold.shared.onLost = { [weak self] in
             Trackpad.shared.onEvent = nil

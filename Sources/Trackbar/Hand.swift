@@ -3,7 +3,7 @@ import Foundation
 // turns one finger into hovers, presses and drags. no ui or hardware in here so --check can test it
 struct Hand {
     struct Zone { var range: ClosedRange<Double>; var drags: Bool }
-    enum Out: Equatable { case show, hover(Int?), tick, press(Int, tapped: Bool), grab(Int), drag(Int, Double), drop(Int), lift }
+    enum Out: Equatable { case show, hover(Int?), tick, press(Int, tapped: Bool), grab(Int), drag(Int, Double), drop(Int, cancelled: Bool), lift }
 
     static let rest = 0.08       // hold this long and the bar shows up
     static let grabAfter = 0.18  // pause this long on a slider to grab it
@@ -61,7 +61,7 @@ struct Hand {
         touching = false
         if let h = hover, shown, !cancelled { kept = (h, x) }
         defer { grabbed = nil; hover = nil }
-        if let g = grabbed { return [.drop(g), .lift] }
+        if let g = grabbed { return [.drop(g, cancelled: cancelled), .lift] }
         // a tap only counts if you could see what you were tapping
         if !cancelled, wasShown, !pressed, t - t0 < 0.3, far < 0.03, let h = hover, !zones[h].drags { return [.press(h, tapped: true), .lift] }
         return [.lift]

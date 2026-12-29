@@ -9,11 +9,15 @@ import SwiftUI
     var strength: Double { didSet { d.set(strength, forKey: "strength"); apply() } }
     var off: Set<String> { didSet { d.set(Array(off), forKey: "off"); changed() } }
     var welcomed: Bool { didSet { d.set(welcomed, forKey: "welcomed") } }
+    var disabledPads: Set<String> { didSet { d.set(Array(disabledPads), forKey: "disabledPads"); Trackpad.shared.setDisabled(disabledPads); Motor.shared.setEnabled(Set(pads.filter { !disabledPads.contains(String($0.id)) }.map(\.id))) } }
+    var pads: [PadDevice] = []
+    var hapticPads: Set<UInt64> = []
     var ready = false          // Accessibility is on and the strip is live
     @ObservationIgnored var changed: () -> Void = {}
 
     private init() {
         d.register(defaults: ["strip": 0.18, "strength": 0.7])
+        disabledPads = Set(d.stringArray(forKey: "disabledPads") ?? [])
         strip = d.double(forKey: "strip")
         strength = d.double(forKey: "strength")
         bottom = d.bool(forKey: "bottom")
@@ -42,6 +46,20 @@ struct SettingsView: View {
                 Button { SetupView.openAccess() } label: { Label("Turn On Accessibility", systemImage: "exclamationmark.triangle.fill").frame(maxWidth: .infinity) }
                     .buttonStyle(.borderedProminent)
             }
+            Text("Trackpads").font(.caption).foregroundStyle(.secondary)
+            if s.pads.isEmpty { Text("No trackpads detected").font(.caption) }
+            ForEach(Array(s.pads.enumerated()), id: \.element.id) { index, pad in
+                let name = pad.title + (s.pads.filter { $0.builtIn == pad.builtIn }.count > 1 ? " \(index + 1)" : "")
+                Toggle(isOn: Binding(get: { !s.disabledPads.contains(String(pad.id)) }, set: { enabled in
+                    if enabled { s.disabledPads.remove(String(pad.id)) } else { s.disabledPads.insert(String(pad.id)) }
+                })) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(name)
+                        Text(s.hapticPads.contains(pad.id) ? "Haptics ready" : "Native haptics unavailable").font(.caption2).foregroundStyle(.secondary)
+                    }
+                }.toggleStyle(.checkbox)
+            }
+            Text("Restart after connecting a new trackpad").font(.caption2).foregroundStyle(.secondary)
             Picker("Edge", selection: $s.bottom) {
                 Text("Top").tag(false)
                 Text("Bottom").tag(true)
